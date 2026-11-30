@@ -208,12 +208,15 @@ function matchesKeyword(n, kw) {
   return hay.includes(kw);
 }
 
+// 외부(구글 뉴스) 제목·주소는 글자로만 표시 — HTML·스크립트가 섞여 와도 실행되지 않게(2026-12-01)
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const safeUrl = u => /^https?:\/\//i.test(String(u || '')) ? esc(u) : '#';
 function renderList(elId, items, emptyMsg) {
   const el = document.getElementById(elId);
   el.innerHTML = items.length ? items.map(n => `
     <div class="news-item">
-      <a href="${n.url}" target="_blank" rel="noopener noreferrer">${n.title}</a>
-      <div class="news-meta">${n.source} · ${fmtDate(n.date)}</div>
+      <a href="${safeUrl(n.url)}" target="_blank" rel="noopener noreferrer">${esc(n.title)}</a>
+      <div class="news-meta">${esc(n.source)} · ${esc(fmtDate(n.date))}</div>
     </div>`).join('') : `<div class="empty-state">${emptyMsg}</div>`;
 }
 

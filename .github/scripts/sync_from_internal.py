@@ -3,6 +3,7 @@
 내부 사이트 저장소(jongkukwon-ai/halla-yn-construction-status)의 화면 파일을 그대로 복사하고,
 고객사용으로 바꾸기로 한 부분만 고친다:
   - 첫 화면의 영업소 칸(부산 영업소·울산 영업소 …) 제거
+  - 착공현황의 데이터 품질 결과(data/quality.js — 검증 상태 표시)는 가져오고, 내부 전용 「데이터 품질 관리」 링크·화면은 빼기
   - 첫 화면 제목·탭 제목을 「건설 정보 조회 시스템 (고객사용)」으로 교체
   - 첫 화면 메뉴 카드 3개에 간략한 설명 문구 추가(NAV_DESC)
   - 각 정보 화면 왼쪽 위 「← 영남지사」 버튼을 「🏠 돌아가기」로 교체
@@ -29,6 +30,7 @@ ROOT = Path(__file__).resolve().parents[2]          # 고객사용 저장소 맨
 FILES = ['index.html', 'manifest.json', 'sw.js', 'news-data.js',
          'news/index.html', 'construction/index.html', 'construction/soc.html', 'construction/trend.html',
          'report/index.html', 'report/issues.js']
+OPTIONAL = ['data/quality.js']                     # 데이터 품질 결과(착공현황 검증 표시) — 내부에 없으면 건너뜀
 DIRS = ['assets', 'report/issues']                   # 폴더째 복사(내부에서 지운 파일은 여기서도 지움)
 CUSTOMER_TITLE = '건설 정보 조회 시스템 (고객사용)'   # 첫 화면 제목·브라우저 탭 제목
 TREND_MONTHLY = '월간 지역별 조회 [전국 조회 가능]'    # 통계 화면: 옛 「전국 조회」 카드 이름
@@ -148,6 +150,8 @@ def customize(rel, text):
             # 내부 사이트가 이미 설명 문구를 넣어 두었으면(그 문구를 그대로 씀) 중복해서 넣지 않는다
             if not re.match(r'\s*<div class="nav-card-desc">', text[text.index(old) + len(old):]):
                 text = text.replace(old, f'{old}\n      <div class="nav-card-desc">{desc}</div>', 1)
+    if rel == 'construction/index.html':                  # 내부 전용 링크(데이터 품질 관리 화면)는 고객사용에서 뺌
+        text = re.sub(r'<a class="internal-only"[^>]*>.*?</a>', '', text, flags=re.S)
     if rel in BACK_PAGES:
         old = '>← 영남지사</a>'
         if old not in text:
@@ -168,7 +172,7 @@ def main():
     if not (src / 'construction' / 'index.html').exists():
         sys.exit(f'{src}: 내부 사이트 저장소가 아닙니다.')
     changed = 0
-    for rel in FILES:
+    for rel in FILES + [o for o in OPTIONAL if (src / o).exists()]:
         a, b = src / rel, ROOT / rel
         new = customize(rel, a.read_text(encoding='utf-8'))
         if not b.exists() or b.read_text(encoding='utf-8') != new:
