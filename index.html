@@ -71,9 +71,9 @@
       background:transparent;border:1px solid var(--border);color:var(--accent);
     }
 
-    /* 영업소 칸 아래 권역 날씨(기상청 단기예보, weather-data.js) — 영업소 칸과 같은 열에 오늘~글피 */
+    /* 영업소 칸 아래 권역 날씨(기상청 단기·중기예보, weather-data.js) — 영업소 칸과 같은 열에 10일(5일씩 두 줄, 일수는 자료대로) */
     .weather-row{display:grid;grid-template-columns:repeat(6,1fr);gap:clamp(10px,1.4vw,20px);margin-top:10px}
-    .wx{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;padding:8px 4px 7px;border-radius:10px;
+    .wx{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px 1px;padding:8px 3px 7px;border-radius:10px;
       background:var(--bg2);border:1px solid var(--border)}
     .wx-d{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;text-align:center}
     .wx-l{font-size:11.5px;color:var(--text2);white-space:nowrap}
@@ -82,10 +82,11 @@
     .wx-t span{display:block;font-size:11.5px;font-weight:400;color:var(--text3)}
     .wx-p{font-size:10px;color:#7FB8E6;white-space:nowrap;letter-spacing:-.02em}
     .wx-p.dry{color:var(--text3)}
+    .wx-d.mid .wx-l{color:var(--text3)}   /* 중기예보 날짜(5일째부터)는 요일 글자를 흐리게 */
     .weather-note{margin-top:6px;font-size:11.5px;color:var(--text3);text-align:right}
 
-    @media(max-width:900px){
-      .hero-head{min-height:0}
+    /* 1500px 이하: 영업소 칸 3개씩, 바로 아래 그 영업소 날씨(10일이 넉넉히 들어가게) */
+    @media(max-width:1500px){
       .office-chips{grid-template-columns:repeat(3,1fr)}
       .weather-row{grid-template-columns:repeat(3,1fr)}
       /* 좁은 화면: 영업소 칸 바로 아래에 그 영업소 날씨(3칸씩 — 영업소 줄, 날씨 줄 번갈아) */
@@ -97,19 +98,28 @@
       .office-wx .weather-row>:nth-child(-n+3){order:2}
       .office-wx .office-chip:nth-child(n+4){order:3;margin-top:8px}
       .office-wx .weather-row>:nth-child(n+4){order:4}
+    }
+    @media(max-width:900px){
+      .hero-head{min-height:0}
       .nav-grid{grid-template-columns:1fr;max-width:520px}
       .nav-card{min-height:0;padding:26px 20px}
     }
-    @media(max-width:420px){
-      .office-chips{grid-template-columns:repeat(2,1fr)}
-      .weather-row{grid-template-columns:repeat(2,1fr)}
-      .office-wx{grid-template-columns:repeat(2,1fr)}   /* 2칸씩: 영업소 2개 → 날씨 2개 → … */
-      .office-wx .office-chip:nth-child(n){order:1;margin-top:0}
-      .office-wx .weather-row>:nth-child(n){order:2}
-      .office-wx .office-chip:nth-child(n+3){order:3;margin-top:8px}
-      .office-wx .weather-row>:nth-child(n+3){order:4}
-      .office-wx .office-chip:nth-child(n+5){order:5}
-      .office-wx .weather-row>:nth-child(n+5){order:6}
+    @media(max-width:560px){
+      .office-chips{grid-template-columns:1fr}
+      .weather-row{grid-template-columns:1fr}
+      .office-wx{grid-template-columns:1fr}   /* 한 줄에 하나: 영업소 → 그 영업소 10일 날씨 → … */
+      .office-wx .office-chip:nth-child(1){grid-area:1/1;margin-top:0px}
+      .office-wx .weather-row>:nth-child(1){grid-area:2/1}
+      .office-wx .office-chip:nth-child(2){grid-area:3/1;margin-top:8px}
+      .office-wx .weather-row>:nth-child(2){grid-area:4/1}
+      .office-wx .office-chip:nth-child(3){grid-area:5/1;margin-top:8px}
+      .office-wx .weather-row>:nth-child(3){grid-area:6/1}
+      .office-wx .office-chip:nth-child(4){grid-area:7/1;margin-top:8px}
+      .office-wx .weather-row>:nth-child(4){grid-area:8/1}
+      .office-wx .office-chip:nth-child(5){grid-area:9/1;margin-top:8px}
+      .office-wx .weather-row>:nth-child(5){grid-area:10/1}
+      .office-wx .office-chip:nth-child(6){grid-area:11/1;margin-top:8px}
+      .office-wx .weather-row>:nth-child(6){grid-area:12/1}
     }
   </style>
 <style id="customer-hero">
@@ -151,8 +161,8 @@
   <div class="nav-grid">
     <a class="nav-card" id="weather-card" href="./weather/index.html" hidden>
       <div class="nav-card-icon">🌤️</div>
-      <div class="nav-card-title">권역 날씨</div>
-      <div class="nav-card-desc">전국 시·군·구 현재 날씨, 3일 시간대별 예보, 2021년 이후 일별 기록</div>
+      <div class="nav-card-title">날씨 조회</div>
+      <div class="nav-card-desc">전국 시·군·구 현재 날씨, 10일 예보(3일은 시간대별), 2021년 이후 일별 기록</div>
       <span class="nav-card-badge">매시간 갱신</span>
     </a>
     <a class="nav-card" href="./construction/index.html">
@@ -198,13 +208,13 @@
     const r = by[chip.textContent.replace(/\s*영업소\s*$/, '').trim()];
     if (!r) return '<div></div>';
     return `<div class="wx" title="${r.city} 기준">` + r.days.map(d => `
-      <div class="wx-d" title="${d.date} ${d.wx}">
+      <div class="wx-d${d.mid ? ' mid' : ''}" title="${d.date} ${d.wx}${d.mid ? ' (중기예보)' : ''}">
         <div class="wx-l">${d.label}</div><div class="wx-i">${d.icon}</div>
         <div class="wx-t">${t(d.tmax)}<span>${t(d.tmin)}</span></div>
         <div class="wx-p${(d.pop || 0) < 30 ? ' dry' : ''}">${d.pop == null ? '' : '☂' + d.pop + '%'}</div>
       </div>`).join('') + '</div>';
   }).join('');
-  note.textContent = `날씨: ${WEATHER.source} ${WEATHER.base} 발표 · 영업소 대표 도시(${WEATHER.regions.map(r => r.city).join('·')}) · 최고/최저기온, ☂ 강수확률`;
+  note.textContent = `날씨: ${WEATHER.source} ${WEATHER.base} 발표${WEATHER.mid_base ? ` · 5일째부터 중기예보 ${WEATHER.mid_base} 발표` : ''} · 영업소 대표 도시(${WEATHER.regions.map(r => r.city).join('·')}) · 최고/최저기온, ☂ 강수확률`;
   row.hidden = false; note.hidden = false;
   document.getElementById('weather-card').hidden = false;      // 날씨 자료가 있을 때만 메뉴 표시
 })();
