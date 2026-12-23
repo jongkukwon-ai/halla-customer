@@ -84,19 +84,33 @@
     return;
   }
 
+  /* 「고객사 : …」가 제목의 「정보」 글자 아래에서 시작하게 — 글꼴·크기가 바뀌어도 실제 글자 위치를 재서 맞춤 */
+  function alignGreeting(greet) {
+    var title = document.querySelector('.hero-title');
+    var node = title && title.firstChild;
+    var i = node && node.nodeType === 3 ? node.textContent.indexOf('정보') : -1;
+    if (i < 0) return;
+    var range = document.createRange();
+    range.setStart(node, i);
+    range.setEnd(node, i + 2);
+    greet.style.paddingLeft = Math.max(0, range.getBoundingClientRect().left - title.getBoundingClientRect().left) + 'px';
+  }
+
   /* ── 오른쪽 아래 「업체명 · 로그아웃」(화면에 고정) + 첫 화면 「고객사 : 업체명」 ── */
   document.addEventListener('DOMContentLoaded', function () {
     var st = document.createElement('style');
-    st.textContent =
+    st.textContent =                                    // 색은 내부 사이트처럼 기기의 밝은/어두운 설정을 따름
       '#halla-auth-bar{position:fixed;right:16px;bottom:max(16px,env(safe-area-inset-bottom));z-index:150;' +
       'display:flex;justify-content:flex-end;font-family:inherit}' +
-      '#halla-auth-chip{display:flex;align-items:center;gap:12px;max-width:calc(100vw - 32px);padding:9px 9px 9px 20px;' +
-      'border-radius:10px;font-size:17px;line-height:1.2;color:#ECEEF0;background:rgba(28,31,34,.94);' +
-      'border:1px solid #3A4046;box-shadow:0 4px 14px rgba(0,0,0,.28)}' +
+      '#halla-auth-chip{display:flex;align-items:center;gap:12px;max-width:calc(100vw - 32px);padding:8px 8px 8px 18px;' +
+      'border-radius:999px;font-size:17px;line-height:1.2;color:#1C1C1E;background:rgba(255,255,255,.94);' +
+      'border:.5px solid rgba(60,60,67,.18);box-shadow:0 4px 18px rgba(0,0,0,.14)}' +
       '#halla-auth-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}' +
       '#halla-auth-chip button{flex:none;cursor:pointer;font:inherit;font-size:15px;color:#fff;background:#00875A;' +
-      'border:1px solid #00875A;border-radius:8px;padding:6px 14px}' +
+      'border:0;border-radius:999px;padding:7px 15px}' +
       '#halla-auth-chip button:hover{filter:brightness(1.12)}' +
+      '@media (prefers-color-scheme:dark){#halla-auth-chip{color:#F5F5F7;background:rgba(44,44,46,.94);' +
+      'border-color:rgba(84,84,88,.6);box-shadow:0 4px 18px rgba(0,0,0,.4)}}' +
       '@media print{#halla-auth-bar{display:none}}';
     document.head.appendChild(st);
 
@@ -117,14 +131,15 @@
     document.body.appendChild(bar);
 
     var greet = document.getElementById('hero-greeting');                // 첫 화면: 「고객사 : 업체명」
-    var greetText = document.getElementById('hero-greeting-text');
-    if (greet && greetText) {
-      greetText.textContent = '';
-      greetText.appendChild(document.createTextNode('고객사 :'));
+    if (greet) {
+      greet.textContent = '고객사 :';
       var name = document.createElement('strong');
       name.textContent = s.n;
-      greetText.appendChild(name);
+      greet.appendChild(name);
       greet.hidden = false;
+      alignGreeting(greet);
+      window.addEventListener('resize', function () { alignGreeting(greet); });
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { alignGreeting(greet); });
     }
   });
 

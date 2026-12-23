@@ -33,7 +33,9 @@ jobs:
       - name: 내부 사이트 받기
         run: git clone --depth 1 https://github.com/jongkukwon-ai/halla-yn-construction-status.git /tmp/internal
 
-      - name: 화면 파일 복사(영업소 칸 제외)
+      - name: 화면 파일 복사(고객사용 부분만 바꿈)
+        env:
+          SYNC_WARNINGS: /tmp/sync_warnings.txt
         run: python .github/scripts/sync_from_internal.py /tmp/internal
 
       - name: 바뀐 게 있으면 커밋·푸시
@@ -50,3 +52,9 @@ jobs:
             sleep 5
           done
           exit 1
+
+      - name: 건너뛴 항목이 있으면 실패로 표시(메일 알림)
+        run: |
+          if [ -f /tmp/sync_warnings.txt ]; then
+            echo "화면은 갱신했지만 다음 항목은 건너뛰었습니다:"; cat /tmp/sync_warnings.txt; exit 1
+          fi

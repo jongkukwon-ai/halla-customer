@@ -1,0 +1,154 @@
+/* ============================================================
+   영남지사 조회 화면 공통 — iOS 느낌 다듬기 (2026-12)
+   각 화면의 <style> 뒤에 불러와 색·모양만 덮어씀(기능·배치는 그대로).
+   밝은/어두운 화면은 기기 설정(prefers-color-scheme)을 따름. 한라 그린은 강조에만.
+   ============================================================ */
+:root{
+  color-scheme:light dark;
+  --ios-font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo","Pretendard Variable","Pretendard","Malgun Gothic",system-ui,sans-serif;
+  /* iOS 시스템 색(밝은 화면) */
+  --ink:#1C1C1E; --ink-muted:#6E6E73; --ink-faint:#8E8E93;
+  --surface:#F2F2F7; --bg:#F2F2F7; --card:#FFFFFF;
+  --border:#E5E5EA; --line:#E5E5EA; --border-strong:#D1D1D6; --grid:#EDEDF0;
+  --navy:#1C1C1E; --navy-light:#48484A;          /* 예전 남색 강조 → 기본 글자색 */
+  --teal:#00875A; --teal-light:rgba(0,135,90,.10); --green:#1E8E3E; --green-bg:rgba(52,199,89,.14);
+  --amber:#B25000; --amber-bg:rgba(255,149,0,.14); --red:#D70015; --red-bg:rgba(255,59,48,.12);
+  --blue:#0060DF; --blue-bg:rgba(0,122,255,.12); --purple:#8944AB; --purple-bg:rgba(175,82,222,.12);
+  --orange-bg:rgba(255,149,0,.14); --pink:#D30F6F; --pink-bg:rgba(255,45,85,.08);
+  --warn:#D70015; --warn-bg:rgba(255,59,48,.10); --cold:#0060DF; --cold-bg:rgba(0,122,255,.10);
+  --ios-fill:rgba(118,118,128,.12); --ios-hover:rgba(0,0,0,.035); --ios-bar:rgba(246,246,248,.82);
+  --ios-seg-on:#FFFFFF; --ios-input:#FFFFFF; --ios-th:#F7F7FA; --ios-tip:rgba(255,255,255,.96);
+  --ios-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px -8px rgba(0,0,0,.10);
+  --ios-ring:0 0 0 4px rgba(0,135,90,.16);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --ink:#F5F5F7; --ink-muted:#AEAEB2; --ink-faint:#8E8E93;
+    --surface:#000000; --bg:#000000; --card:#1C1C1E;
+    --border:#2C2C2E; --line:#2C2C2E; --border-strong:#3A3A3C; --grid:#2C2C2E;
+    --navy:#F5F5F7; --navy-light:#D1D1D6;
+    --teal:#30B47F; --teal-light:rgba(48,180,127,.16); --green:#30D158; --green-bg:rgba(48,209,88,.16);
+    --amber:#FF9F0A; --amber-bg:rgba(255,159,10,.16); --red:#FF453A; --red-bg:rgba(255,69,58,.16);
+    --blue:#409CFF; --blue-bg:rgba(10,132,255,.18); --purple:#BF5AF2; --purple-bg:rgba(191,90,242,.16);
+    --orange-bg:rgba(255,159,10,.16); --pink:#FF6482; --pink-bg:rgba(255,55,95,.12);
+    --warn:#FF453A; --warn-bg:rgba(255,69,58,.14); --cold:#409CFF; --cold-bg:rgba(10,132,255,.16);
+    --ios-fill:rgba(118,118,128,.24); --ios-hover:rgba(255,255,255,.05); --ios-bar:rgba(22,22,24,.78);
+    --ios-seg-on:#636366; --ios-input:#1C1C1E; --ios-th:#232325; --ios-tip:rgba(44,44,46,.96);
+    --ios-shadow:0 0 0 1px rgba(255,255,255,.04);
+    --ios-ring:0 0 0 4px rgba(48,180,127,.22);
+  }
+}
+
+html body{font-family:var(--ios-font);background:var(--surface);color:var(--ink);
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;letter-spacing:-.01em}
+::selection{background:rgba(0,135,90,.25)}
+
+/* ── 상단바: 반투명 유리 + 얇은 구분선 ── */
+html .site-header{background:var(--ios-bar)!important;-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);
+  border-bottom:.5px solid var(--border-strong)!important;color:var(--ink)!important;box-shadow:none}
+html .site-title{color:var(--ink)!important;font-weight:700;letter-spacing:-.02em}
+html .site-sub,html .header-meta{color:var(--ink-muted)!important}
+html .site-header .back,html .site-header .back-btn,html .site-header a.back{color:var(--teal)!important;background:var(--ios-fill)!important;
+  border:0!important;border-radius:999px!important;font-weight:600}
+html .site-header .back:hover{filter:brightness(.97)}
+
+/* ── 카드·패널: 둥근 모서리, 테두리 대신 그림자(어두운 화면은 아주 옅은 선) ── */
+html .card,html .panel,html .kpi,html .filter-panel,html .search-panel,html .news-panel,html .table-wrap,html .detail-panel,
+html .stat,html .toolbar,html .result-panel,html .now-wrap{
+  background:var(--card);border-color:transparent!important;border-radius:16px!important;box-shadow:var(--ios-shadow)!important}
+html .kpi::after{opacity:.9}
+
+/* ── 버튼: iOS 채움 버튼 ── */
+html .btn{border-radius:10px;font-weight:600;transition:filter .15s,background .15s}
+html .btn:hover{opacity:1;filter:brightness(.96)}
+html .btn-primary,html .btn.pri,html .tab-btn.active{background:var(--teal)!important;border-color:var(--teal)!important;color:#fff!important}
+html .btn-reset,html .btn-ghost,html .btn.sm:not(.xl):not(.pri){background:var(--ios-fill);border-color:transparent;color:var(--ink)}
+html .tab-btn{border-radius:10px}
+html .tab-btn:not(.active){background:var(--card);border-color:transparent;box-shadow:var(--ios-shadow)}
+
+/* ── 세그먼트(연면적/동수 등): iOS 분할 버튼 ── */
+html .seg{background:var(--ios-fill)!important;border:0!important;border-radius:10px!important;padding:2px!important;gap:2px;overflow:visible}
+html .seg button{background:transparent!important;border:0!important;border-radius:8px!important;color:var(--ink)!important}
+html .seg button[aria-pressed="true"]{background:var(--ios-seg-on)!important;color:var(--ink)!important;font-weight:650;
+  box-shadow:0 1px 3px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04)}
+
+/* ── 입력칸·선택칸 ── */
+html input[type="text"],html input[type="search"],html input[type="date"],html input[type="month"],html input:not([type]),
+html select,html textarea,html .ddBtn{background-color:var(--ios-input)!important;color:var(--ink);border:1px solid var(--border-strong)!important;border-radius:10px!important}
+html input:focus,html select:focus,html textarea:focus,html .ddBtn:focus-visible{outline:none;border-color:var(--teal)!important;box-shadow:var(--ios-ring)}
+html .ddPanel{background:var(--card)!important;border:.5px solid var(--border-strong)!important;border-radius:14px!important;
+  box-shadow:0 12px 40px rgba(0,0,0,.18)!important}
+html .ddItem:hover{background:var(--ios-hover)!important}
+html .ddActions button{background:var(--ios-fill)!important;border:0!important;border-radius:8px!important;color:var(--ink)!important}
+
+/* ── 표: 옅은 머리, 얇은 구분선 ── */
+html thead th,html .tbl th,html th{background:var(--ios-th)!important;color:var(--ink-muted)!important;font-weight:600;
+  border-bottom:.5px solid var(--border-strong)!important}
+html thead th:hover{background:var(--ios-fill)!important}
+html tbody tr{border-bottom-color:var(--border)!important}
+html tbody tr:hover,html tbody tr:hover td,html tr.row:hover td,html .tbl tr.click:hover td{background:var(--ios-hover)!important}
+html tr.row-new,html tr.row-new td{background:var(--pink-bg)!important}
+
+/* ── 말풍선(차트 값) ── */
+html .tooltip,html .tip{background:var(--ios-tip)!important;color:var(--ink)!important;border:.5px solid var(--border-strong)!important;
+  border-radius:12px!important;box-shadow:0 8px 30px rgba(0,0,0,.18)!important;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+
+/* ── 기타 ── */
+html .biz-info{color:var(--ink-faint)!important}
+html pre{background:var(--ios-fill)!important;color:var(--ink)}
+html .empty-state,html .empty{color:var(--ink-faint)}
+html dialog,html .dlg,html .detail-panel{background:var(--card);color:var(--ink)}
+html a{color:inherit}
+*{scrollbar-width:thin;scrollbar-color:var(--border-strong) transparent}
+
+/* 어두운 화면에서만: 밝은 색으로 박아 둔 칸들을 어둡게 */
+@media (prefers-color-scheme: dark){
+  html .src-tag,html .vq,html .chip,html .badge,html [class*="badge-"],html [class*="cat-"],html .tag,html .s-permit,html .latest-tag{
+    filter:saturate(.85) brightness(.92)}
+  html .detail-note{background:var(--teal-light)!important;color:var(--ink)!important;border-color:transparent!important}
+  html .paper{box-shadow:0 0 0 1px #2C2C2E}            /* 리포트 본문은 종이(흰 바탕) 그대로 */
+  html img[src*="halla_ci"]{filter:brightness(1.05)}
+}
+/* 리포트 본문(종이)은 어두운 화면에서도 흰 종이에 검은 글씨 */
+@media (prefers-color-scheme: dark){
+  html .paper{background:#FFFFFF!important;color:#1C1C1E;--ink:#1C1C1E;--ink-muted:#4A4A4F;--ink-faint:#6E6E73;--border:#E5E5EA;
+    --border-strong:#D1D1D6;--card:#FFFFFF;--surface:#F7F7FA;--ios-th:#F2F2F7;--ios-hover:rgba(0,0,0,.035);--teal:#00875A}
+}
+/* 카드 안쪽의 칸(오늘 날씨 칸, 통계 숫자 칸 등)은 한 단계 밝게 — 어두운 화면에서 검은 구멍처럼 보이지 않게 */
+html .card,html .panel,html .filter-panel,html .search-panel,html .news-panel,html .table-wrap,html .detail-panel,html .result-panel{--surface:var(--ios-inner)}
+:root{--ios-inner:#F2F2F7}
+@media (prefers-color-scheme: dark){:root{--ios-inner:#2C2C2E}}
+
+/* 모든 화면: 「← 영남지사」 되돌아가기 — 화면에 직접 박힌 회색 테두리 모양도 덮어씀 */
+html .site-header a[href="../"],html .site-header a[href="./"]{color:var(--teal)!important;background:var(--ios-fill)!important;border:0!important;
+  border-radius:999px!important;font-weight:600;text-decoration:none}
+
+/* ============ 휴대폰(폭 760px 이하): iOS 앱 느낌 ============ */
+@media (max-width:760px){
+  html body{font-size:15px;-webkit-tap-highlight-color:transparent}
+  /* 상단: 왼쪽 위 「‹ 뒤로」 글자 단추 + 아래 큰 제목(iOS 큰 제목) */
+  html .site-header{height:auto!important;min-height:0;flex-wrap:wrap;align-items:flex-start!important;gap:2px 0!important;
+    padding:calc(8px + env(safe-area-inset-top)) 16px 10px!important}
+  html .site-header>div:first-child{flex-direction:column;align-items:flex-start!important;gap:4px!important;width:100%}
+  html .site-header a[href="../"],html .site-header a[href="./"],html .site-header .back,html .site-header .back-btn{
+    background:none!important;padding:4px 0!important;font-size:16px!important;font-weight:500!important;margin-left:-2px}
+  html .site-title{font-size:26px!important;font-weight:750!important;letter-spacing:-.025em;line-height:1.2}
+  html .site-sub{font-size:12.5px!important;line-height:1.45}
+  html .header-meta{width:100%;text-align:left!important;font-size:11px!important;line-height:1.5;margin-top:4px;display:block}
+  /* 바탕 여백·카드 */
+  html .main,html main{padding-left:12px!important;padding-right:12px!important;padding-bottom:calc(32px + env(safe-area-inset-bottom))!important}
+  html .card,html .panel,html .kpi,html .filter-panel,html .search-panel,html .news-panel,html .table-wrap,html .stat,html .toolbar,html .result-panel,html .now-wrap{
+    border-radius:14px!important}
+  /* 손가락으로 누르기 쉬운 크기(44px), 입력칸 글자 16px(아이폰 자동 확대 방지) */
+  html input[type="text"],html input[type="search"],html input[type="date"],html input[type="month"],html input:not([type]),html select,html textarea,html .ddBtn{
+    font-size:16px!important;min-height:44px;height:auto!important}
+  html .btn,html .tab-btn,html .seg button{min-height:40px}
+  html .btn:active,html .tab-btn:active,html .card a:active,html tbody tr:active{opacity:.6;transition:none}
+  /* 아파트/SOC 등 큰 탭: iOS 분할 버튼처럼 한 줄 */
+  html .tab-btn{flex:1 1 0;justify-content:center;text-align:center;padding-left:8px!important;padding-right:8px!important;font-size:14px!important;
+    background:transparent!important;box-shadow:none!important;border:0!important;color:var(--ink)!important;border-radius:8px!important}
+  html .tab-btn.active{background:var(--ios-seg-on)!important;color:var(--ink)!important;box-shadow:0 1px 3px rgba(0,0,0,.12)!important}
+  html .tab-btn:first-child{margin-left:0}
+  html :has(> .tab-btn){background:var(--ios-fill);border-radius:10px;padding:2px;gap:2px!important;display:flex}
+  html .biz-info{padding-bottom:calc(24px + env(safe-area-inset-bottom))!important}
+}

@@ -6,8 +6,7 @@ const ASSETS = [
   './construction/index.html',
   './construction/trend.html',
   './news/index.html',
-  './news-data.js',
-  './weather-data.js'
+  './news-data.js'
 ];
 
 self.addEventListener('install', e => {

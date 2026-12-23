@@ -1,67 +1,54 @@
 """고객사용 사이트 ← 내부(직원용) 사이트 자동 동기화.
 
 내부 사이트 저장소(jongkukwon-ai/halla-yn-construction-status)의 화면 파일을 그대로 복사하고,
-고객사용으로 바꾸기로 한 부분만 고친다:
-  - 첫 화면의 영업소 칸(부산 영업소·울산 영업소 …) 제거
+고객사용으로 바꾸기로 한 부분만 고친다(화면 디자인은 내부 사이트 그대로):
   - 착공현황의 데이터 품질 결과(data/quality.js — 검증 상태 표시)는 가져오고, 내부 전용 「데이터 품질 관리」 링크·화면은 빼기
-  - 첫 화면 제목·탭 제목을 「건설 정보 조회 시스템 (고객사용)」으로 교체
-  - 첫 화면 메뉴 카드 3개에 간략한 설명 문구 추가(NAV_DESC)
+  - 첫 화면 제목·탭 제목을 「건설 정보 조회 시스템 (고객사용)」으로 교체, 제목 아래에 「고객사 : 업체명」 자리 추가
+  - 날씨(첫 화면 지도·「날씨 조회」 화면)는 복사하지 않고 내부 사이트의 최신 자료를 바로 읽음 → 내부와 항상 같은 값
   - 각 정보 화면 왼쪽 위 「← 영남지사」 버튼을 「🏠 돌아가기」로 교체
   - 건설 동향 리포트(report/: 화면·호수 목록·각 호 본문/그림/워드 파일)도 그대로 가져옴(도구 report/tools/ 는 제외)
   - 통계 화면: 「영남권 조회」·「영남권 누적 조회」 카드 삭제, 「전국 조회」→「월간 지역별 조회 [전국 조회 가능]」,
     「전국 누적 조회」→「18개월 누적 면적 [전국 조회 가능]」
-  - 첫 화면 제목을 굵게·+2pt 크게, 제목 아래에 「고객사 : 업체명」 자리 추가(CUSTOMER_CSS)
   - 모든 화면(<head> 끝)에 로그인 잠금 스크립트(auth/customers.js, auth/auth.js) 연결 — 주소 뒤에 ?v=내용지문을 붙여
     스크립트를 고치면 방문자 브라우저가 옛 파일을 쓰지 않게 한다(login.html 도 같이 갱신)
     (login.html·auth/ 는 고객사용 저장소에만 있고 이 스크립트가 건드리지 않는다)
+
+모양·문구를 바꾸는 자리를 못 찾으면 그 항목만 건너뛰고 「경고」를 남긴다(뉴스 등 나머지는 계속 갱신 —
+워크플로가 반영을 마친 뒤 실패로 표시해 메일로 알림). 로그인 잠금을 넣을 수 없으면 아무것도 반영하지 않고 멈춘다.
 
   python .github/scripts/sync_from_internal.py <내부 저장소를 받은 폴더>
 
 표준 라이브러리만 사용. 바뀐 파일 수를 출력한다.
 """
 import hashlib
+import os
 import re
 import shutil
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]          # 고객사용 저장소 맨 위
+INTERNAL_SITE = 'https://jongkukwon-ai.github.io/halla-yn-construction-status/'   # 날씨 자료를 바로 읽는 곳
+WARNINGS = []                                       # 건너뛴 항목(끝에 알림)
 # 고객 사이트에 가져올 화면 파일(도구·문서·자동화 설정은 가져오지 않음)
 FILES = ['index.html', 'manifest.json', 'sw.js', 'news-data.js',
          'news/index.html', 'construction/index.html', 'construction/soc.html', 'construction/trend.html',
-         'report/index.html', 'report/issues.js']
+         'report/index.html', 'report/issues.js', 'weather/index.html']
 OPTIONAL = ['data/quality.js']                     # 데이터 품질 결과(착공현황 검증 표시) — 내부에 없으면 건너뜀
 DIRS = ['assets', 'report/issues']                   # 폴더째 복사(내부에서 지운 파일은 여기서도 지움)
 CUSTOMER_TITLE = '건설 정보 조회 시스템 (고객사용)'   # 첫 화면 제목·브라우저 탭 제목
 TREND_MONTHLY = '월간 지역별 조회 [전국 조회 가능]'    # 통계 화면: 옛 「전국 조회」 카드 이름
 TREND_CUMUL = '18개월 누적 면적 [전국 조회 가능]'      # 통계 화면: 옛 「전국 누적 조회」 카드 이름
-BACK_PAGES = ['construction/index.html', 'construction/trend.html', 'news/index.html', 'report/index.html']   # 「← 영남지사」 버튼이 있는 화면
-# 첫 화면 메뉴 카드 3개의 간략한 설명(내부 사이트에선 빼 두었지만 고객사용엔 다시 넣는다)
-NAV_DESC = {
-    '영남지역 착공현황': '부산·울산·경남·경북·대구 아파트/SOC 착공 현장을 지역·상태·건설사별로 조회합니다.',
-    '업종 관련 뉴스': '영남지역 건설 소식과 레미콘·시멘트 업계 뉴스를 최신순으로 모아봅니다. 검색으로 다른 기사도 찾을 수 있습니다.',
-    '영남권 착공·인허가 통계': '국토교통부 통계누리 자료로 부산·울산·대구·경남·경북의 건축 착공·인허가 연면적·동수 추이를 확인합니다.',
-}
-# 첫 화면 모양(고객사용): 제목은 굵게 + 내부 사이트보다 +2pt(≈2.7px) 크게 (CI 위치는 내부 사이트 그대로),
-# 제목 아래 「고객사 : 업체명」(업체명은 auth/auth.js가 로그인 정보로 채움).
-# 시작 위치는 제목의 「정보」 글자 아래 — 제목 앞부분(「건설 」)과 같은 글꼴·크기의 투명 글자로 폭을 맞춘다(화면 폭이 달라져도 따라감).
-TITLE_PAD = CUSTOMER_TITLE.split('정보')[0]
-# 메뉴 카드 설명 글꼴 — 내부 사이트에 이미 같은 규칙이 있으면 넣지 않는다
-NAV_DESC_CSS = '''<style id="customer-nav-desc">
-    .nav-card-desc{flex:1 0 auto;max-width:32em;margin-top:10px;font-size:clamp(13px,1.05vw,15px);line-height:1.6;word-break:keep-all}
-  </style>
-'''
+BACK_PAGES = ['construction/index.html', 'construction/trend.html', 'news/index.html', 'report/index.html',
+              'weather/index.html']                # 「← 영남지사」 버튼이 있는 화면
+# 고객사용에만 있는 모양: 제목 아래 「고객사 : 업체명」(업체명·시작 위치는 auth/auth.js가 채움),
+# 오른쪽 아래 「업체명·로그아웃」 칸이 사업자 정보 글을 가리지 않게 아래 여백. 나머지는 내부 사이트 디자인 그대로.
 CUSTOMER_CSS = '''<style id="customer-hero">
-    .hero-title{font-weight:700;font-size:clamp(30.7px,calc(3.4vw + 2.7px),48.7px)}
-    .hero-greeting{display:flex;align-items:flex-start;margin-top:clamp(10px,1.8vh,18px);
-      font-size:clamp(17px,1.7vw,24px);line-height:1.4;
-      color:var(--text2);word-break:keep-all;animation:greet-in .6s ease-out both}
+    .hero-greeting{margin-top:clamp(8px,1.4vh,14px);font-size:clamp(16px,1.3vw,20px);line-height:1.4;
+      color:var(--text2);word-break:keep-all}
     .hero-greeting[hidden]{display:none}
-    .hero-greeting-pad{flex:none;height:0;overflow:hidden;visibility:hidden;white-space:pre;
-      font-weight:700;font-size:clamp(30.7px,calc(3.4vw + 2.7px),48.7px);letter-spacing:-.01em}
-    .hero-greeting strong{margin-left:.4em;font-weight:700;font-size:clamp(18.3px,calc(1.7vw + 1.3px),25.3px);color:var(--accent)}
-    @keyframes greet-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-    @media(prefers-reduced-motion:reduce){.hero-greeting{animation:none}}
+    .hero-greeting strong{margin-left:.4em;font-weight:700;font-size:calc(1em + 1.3px);color:var(--accent)}
+    .page-wrap>.biz-info{padding-bottom:calc(72px + env(safe-area-inset-bottom))!important}
   </style>
 '''
 
@@ -123,40 +110,36 @@ def customize_trend(text):
     return text
 
 
+def swap(text, rel, old, new, what):
+    """old → new. 못 찾으면 그 항목만 건너뛰고 경고(나머지 갱신은 계속)."""
+    if old not in text:
+        WARNINGS.append(f'{rel}: {what} 자리를 찾지 못해 건너뜀 — 내부 사이트 구조가 바뀌었는지 확인하세요.')
+        return text
+    return text.replace(old, new, 1)
+
+
 def customize(rel, text):
     """고객사용으로 바꾸는 부분"""
     if rel == 'construction/trend.html':
         text = customize_trend(text)
     if rel == 'index.html':
-        text, n = re.subn(r'\n[ \t]*<div class="office-chips">.*?\n[ \t]*</div>\n', '\n', text, count=1, flags=re.S)
-        if n != 1:
-            sys.exit('첫 화면에서 영업소 칸을 찾지 못했습니다 — 내부 사이트 구조가 바뀌었는지 확인하세요.')
-        for old, new in (('<div class="hero-title">영남지사 정보 조회 시스템</div>',
-                          f'<div class="hero-title">{CUSTOMER_TITLE}</div>\n'
-                          '      <div class="hero-greeting" id="hero-greeting" hidden>'
-                          f'<span class="hero-greeting-pad" aria-hidden="true">{TITLE_PAD}</span>'
-                          '<span id="hero-greeting-text"></span></div>'),
-                         ('<title>영남지사</title>', f'<title>{CUSTOMER_TITLE}</title>')):
-            if old not in text:
-                sys.exit(f'첫 화면에서 {old} 를 찾지 못했습니다 — 내부 사이트 구조가 바뀌었는지 확인하세요.')
-            text = text.replace(old, new, 1)
-        text = text.replace('</head>', CUSTOMER_CSS + '</head>', 1)
-        if '.nav-card-desc{' not in text:
-            text = text.replace('</head>', NAV_DESC_CSS + '</head>', 1)
-        for title, desc in NAV_DESC.items():
-            old = f'<div class="nav-card-title">{title}</div>'
-            if old not in text:
-                sys.exit(f'첫 화면에서 메뉴 카드 「{title}」 를 찾지 못했습니다 — 내부 사이트 구조가 바뀌었는지 확인하세요.')
-            # 내부 사이트가 이미 설명 문구를 넣어 두었으면(그 문구를 그대로 씀) 중복해서 넣지 않는다
-            if not re.match(r'\s*<div class="nav-card-desc">', text[text.index(old) + len(old):]):
-                text = text.replace(old, f'{old}\n      <div class="nav-card-desc">{desc}</div>', 1)
+        text = swap(text, rel, '<div class="hero-title">영남지사 정보 조회 시스템</div>',
+                    f'<div class="hero-title">{CUSTOMER_TITLE}</div>\n'
+                    '      <div class="hero-greeting" id="hero-greeting" hidden></div>', '첫 화면 제목')
+        text = swap(text, rel, '<title>영남지사</title>', f'<title>{CUSTOMER_TITLE}</title>', '탭 제목')
+        # 날씨 자료는 내부 사이트 것을 바로 읽는다(복사본을 두면 3시간 넘게 늦어질 수 있음)
+        text = swap(text, rel, 'src="./weather-data.js?t=', f'src="{INTERNAL_SITE}weather-data.js?t=', '날씨 자료')
+        text = swap(text, rel, '</head>', CUSTOMER_CSS + '</head>', '고객사용 모양')
+    if rel == 'weather/index.html':                       # 「날씨 조회」 화면의 지역·예보·지난 날씨 자료도 내부 사이트 것
+        text, n = re.subn(r'(getJSON\([\'`])\./data/', rf'\g<1>{INTERNAL_SITE}weather/data/', text)
+        if not n:
+            WARNINGS.append(f'{rel}: 날씨 자료 주소를 찾지 못해 건너뜀 — 내부 사이트 구조가 바뀌었는지 확인하세요.')
+    if rel == 'sw.js':                                    # 고객사용엔 없는 파일을 미리 저장하려다 설치가 실패하지 않게
+        text = re.sub(r"(,\n\s*'\./weather-data\.js'|\n\s*'\./weather-data\.js',)", '', text)
     if rel == 'construction/index.html':                  # 내부 전용 링크(데이터 품질 관리 화면)는 고객사용에서 뺌
         text = re.sub(r'<a class="internal-only"[^>]*>.*?</a>', '', text, flags=re.S)
     if rel in BACK_PAGES:
-        old = '>← 영남지사</a>'
-        if old not in text:
-            sys.exit(f'{rel}: 「← 영남지사」 버튼을 찾지 못했습니다 — 내부 사이트 구조가 바뀌었는지 확인하세요.')
-        text = text.replace(old, '>🏠 돌아가기</a>', 1)
+        text = swap(text, rel, '>← 영남지사</a>', '>🏠 돌아가기</a>', '「돌아가기」 버튼')
     if rel.endswith('.html'):                              # 모든 화면에 로그인 잠금(auth/) 연결
         up = '../' * rel.count('/')
         tags = (f'<script src="{up}auth/customers.js?v={auth_version("customers.js")}"></script>'
@@ -200,6 +183,10 @@ def main():
         changed += 1
         print('  갱신 login.html')
     print(f'바뀐 파일 {changed}개')
+    for w in WARNINGS:
+        print(f'::warning::{w}')
+    if WARNINGS and os.environ.get('SYNC_WARNINGS'):      # 워크플로가 반영을 마친 뒤 이 파일이 있으면 실패 처리(메일 알림)
+        Path(os.environ['SYNC_WARNINGS']).write_text('\n'.join(WARNINGS) + '\n', encoding='utf-8')
 
 
 if __name__ == '__main__':
